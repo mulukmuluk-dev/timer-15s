@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timer Kraepelin - 15 Detik per Lap</title>
+  <meta name="description" content="Aplikasi web timer 15 detik per lap untuk simulasi latihan tes Kraepelin dan Pauli dengan desain minimalis hitam putih.">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="theme-dark">
+  <!-- Visual Flash Effect Overlay on Lap Switch -->
+  <div id="flashOverlay" class="flash-overlay" aria-hidden="true"></div>
+  <!-- Native Audio Element for zero-delay hardware playback -->
+  <audio id="woodAudioNative" preload="auto" playsinline style="display:none;"></audio>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-badge">TES KRAEPELIN</span>
+        <h1 class="brand-title">TIMER 15s</h1>
+      </div>
+      <div class="header-actions">
+        <button id="historyModalBtn" class="btn-icon" title="Riwayat Latihan" aria-label="Riwayat Latihan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </button>
+        <button id="themeToggleBtn" class="btn-icon" title="Ganti Tema Hitam/Putih (T)" aria-label="Ganti Tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button id="fullscreenBtn" class="btn-icon" title="Layar Penuh (F)" aria-label="Layar Penuh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- SETUP VIEW -->
+      <section id="setupView" class="view-panel active">
+        <div class="card setup-card">
+          <div class="card-header">
+            <h2>Pengaturan Sesi Latihan</h2>
+            <p>Simulasi instruksi perpindahan kolom tes koran Kraepelin (15 detik/kolom).</p>
+          </div>
+
+          <!-- Tip untuk WhatsApp / In-App Browser -->
+          <div class="inapp-browser-tip" id="inappBrowserTip">
+            <span class="tip-icon">💡</span>
+            <div class="tip-content">
+              <strong>Tips HP / WhatsApp:</strong>
+              <span>Jika membuka di WhatsApp, ketuk <strong>titik tiga (⋮)</strong> di pojok kanan atas &rarr; pilih <strong>"Buka di Chrome"</strong> agar suara tek ekstra keras & layar tidak redup!</span>
+            </div>
+          </div>
+
+          <form id="setupForm" class="setup-form" onsubmit="event.preventDefault();">
+            <!-- Jumlah Lap/Kolom -->
+            <div class="form-group">
+              <label for="totalLapsInput">
+                <span class="label-text">Jumlah Kolom (Lap)</span>
+                <span class="label-desc" id="totalTimeEstimate">Total: 40 kolom (10 menit 00 detik)</span>
+              </label>
+              
+              <div class="preset-chips">
+                <button type="button" class="chip" data-laps="10">10 Lap</button>
+                <button type="button" class="chip" data-laps="20">20 Lap</button>
+                <button type="button" class="chip active" data-laps="40">40 Lap (Standar)</button>
+                <button type="button" class="chip" data-laps="50">50 Lap</button>
+              </div>
+
+              <div class="input-stepper">
+                <button type="button" id="btnDecLaps" class="stepper-btn" aria-label="Kurangi Lap">-</button>
+                <input type="number" id="totalLapsInput" min="1" max="200" value="40" required>
+                <button type="button" id="btnIncLaps" class="stepper-btn" aria-label="Tambah Lap">+</button>
+                <span class="input-suffix">KOLOM</span>
+              </div>
+            </div>
+
+            <!-- Durasi per Lap -->
+            <div class="form-group">
+              <label for="lapDurationInput">
+                <span class="label-text">Durasi Tiap Kolom</span>
+                <span class="label-desc">Standar tes Kraepelin adalah 15 detik per kolom.</span>
+              </label>
+              <div class="input-stepper">
+                <button type="button" id="btnDecDuration" class="stepper-btn" aria-label="Kurangi Durasi">-</button>
+                <input type="number" id="lapDurationInput" min="3" max="300" value="15" required>
+                <button type="button" id="btnIncDuration" class="stepper-btn" aria-label="Tambah Durasi">+</button>
+                <span class="input-suffix">DETIK</span>
+              </div>
+            </div>
+
+            <!-- Tipe Suara & Notifikasi -->
+            <div class="form-group">
+              <label for="soundTypeSelect">
+                <span class="label-text">Suara Tanda "Pindah"</span>
+                <span class="label-desc">Bunyi yang diputar tepat saat perpindahan kolom.</span>
+              </label>
+              <div class="sound-select-row">
+                <select id="soundTypeSelect" class="select-input">
+                  <option value="wood_hit" selected>Suara Tek (Wood Hard Hit - Ekstra Keras)</option>
+                  <option value="wood_hit_voice">Suara Tek + Aba-aba "PINDAH!"</option>
+                  <option value="voice_and_beep">Suara "PINDAH!" + Beep</option>
+                  <option value="voice_only">Suara "PINDAH!" Saja</option>
+                  <option value="beep_loud">Beep Keras (Tinggi)</option>
+                  <option value="beep_double">Double Beep (Pip-Pip)</option>
+                  <option value="bell">Lonceng / Chime</option>
+                  <option value="mute">Hening (Hanya Visual Flash)</option>
+                </select>
+                <button type="button" id="testAudioBtn" class="btn-outline" title="Tes Suara">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon-svg">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                  Tes Suara
+                </button>
+              </div>
+            </div>
+
+            <!-- Volume Booster Slider -->
+            <div class="form-group">
+              <label for="volumeSlider">
+                <div class="label-row">
+                  <span class="label-text">Kekerasan Volume Suara</span>
+                  <span class="badge-volume" id="volumeDisplay">250% (Sangat Keras)</span>
+                </div>
+                <span class="label-desc">Volume suara tek telah diperkeras agar terdengar sangat jelas saat Anda fokus menulis di lembar kertas.</span>
+              </label>
+              <div class="volume-slider-row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <input type="range" id="volumeSlider" min="50" max="350" step="10" value="250" class="range-slider">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Countdown Persiapan -->
+            <div class="form-group-checkbox">
+              <label class="checkbox-container">
+                <input type="checkbox" id="prepCountdownCheckbox" checked>
+                <span class="checkmark"></span>
+                <span class="checkbox-label">
+                  <strong>Hitung Mundur Persiapan (3 Detik)</strong>
+                  <span class="subtext">Beri jeda 3 detik "3... 2... 1... MULAI" sebelum kolom pertama dimulai.</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Start Button -->
+            <div class="form-actions">
+              <button type="button" id="startTimerBtn" class="btn-primary btn-large">
+                <svg viewBox="0 0 24 24" fill="currentColor" class="btn-icon-svg">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                MULAI TES
+              </button>
+            </div>
+          </form>
+
+          <div class="keyboard-guide">
+            <span><strong>Pintasan:</strong> [Spasi] Jeda/Lanjut &bull; [Panah Kanan] Lewati Lap &bull; [T] Tema &bull; [F] Layar Penuh</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE TIMER VIEW -->
+      <section id="timerView" class="view-panel">
+        <div class="timer-container">
+          
+          <!-- Top Indicators -->
+          <div class="timer-meta-bar">
+            <div class="meta-item">
+              <span class="meta-label">KOLOM BERJALAN</span>
+              <span class="meta-value" id="currentLapBadge">01 / 40</span>
+            </div>
+            <div class="meta-item text-center">
+              <span class="meta-label">STATUS</span>
+              <span class="meta-value status-indicator" id="timerStatusBadge">BERJALAN</span>
+            </div>
+            <div class="meta-item text-right">
+              <span class="meta-label">SISA WAKTU TOTAL</span>
+              <span class="meta-value" id="totalRemainingDisplay">09:45</span>
+            </div>
+          </div>
+
+          <!-- Overall Progress Bar -->
+          <div class="progress-bar-container" title="Progres Keseluruhan">
+            <div id="overallProgressBar" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+
+          <!-- Main Lap Timer Display -->
+          <div class="lap-display-box">
+            <!-- Circular Progress SVG -->
+            <div class="circle-timer-wrap">
+              <svg class="timer-svg" viewBox="0 0 240 240">
+                <circle class="timer-track" cx="120" cy="120" r="105"></circle>
+                <circle id="timerProgressRing" class="timer-progress" cx="120" cy="120" r="105"></circle>
+              </svg>
+              <div class="timer-digits-container">
+                <div class="lap-alert-banner" id="pindahBanner">PINDAH!</div>
+                <div class="timer-seconds" id="lapSecondsDisplay">15</div>
+                <div class="timer-milliseconds" id="lapSubSeconds">.0s</div>
+                <div class="timer-lap-label" id="lapLabelSmall">KOLOM 1</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sisa Detik Linear Bar for extra visual clarity -->
+          <div class="lap-linear-bar">
+            <div id="lapLinearFill" class="lap-linear-fill" style="width: 100%;"></div>
+          </div>
+
+          <!-- Total Elapsed & Estimated -->
+          <div class="time-stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">WAKTU BERJALAN</span>
+              <span class="stat-value" id="totalElapsedDisplay">00:00</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">KOLOM TERSISA</span>
+              <span class="stat-value" id="lapsRemainingDisplay">39 Kolom</span>
+            </div>
+          </div>
+
+          <!-- Control Buttons -->
+          <div class="timer-controls">
+            <button id="prevLapBtn" class="btn-secondary" title="Kembali ke Kolom Sebelumnya (Panah Kiri)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                <line x1="5" y1="19" x2="5" y2="5"></line>
+              </svg>
+              <span>Prev</span>
+            </button>
+
+            <button id="togglePlayBtn" class="btn-primary btn-control-main" title="Jeda / Lanjutkan (Spasi)">
+              <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" class="control-icon hidden">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" class="control-icon">
+                <rect x="6" y="4" width="4" height="16"></rect>
+                <rect x="14" y="4" width="4" height="16"></rect>
+              </svg>
+              <span id="togglePlayText">JEDA</span>
+            </button>
+
+            <button id="nextLapBtn" class="btn-secondary" title="Lompat ke Kolom Berikutnya (Panah Kanan)">
+              <span>Next</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+              </svg>
+            </button>
+
+            <button id="resetSessionBtn" class="btn-outline btn-danger" title="Akhiri / Reset Tes (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              </svg>
+              <span>Stop</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- PREP COUNTDOWN OVERLAY -->
+      <div id="prepOverlay" class="prep-overlay" aria-hidden="true">
+        <div class="prep-box">
+          <div class="prep-sub">SIAPKAN KERTAS DAN ALAT TULIS</div>
+          <div class="prep-counter" id="prepCounterNumber">3</div>
+          <div class="prep-instruction">MULAI DARI KOLOM PERTAMA</div>
+        </div>
+      </div>
+
+      <!-- COMPLETED SUMMARY VIEW -->
+      <section id="completedView" class="view-panel">
+        <div class="card completed-card">
+          <div class="completed-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <h2>TES SELESAI!</h2>
+          <p class="completed-subtitle">Seluruh kolom Kraepelin berhasil dikerjakan.</p>
+
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span class="summary-label">TOTAL KOLOM</span>
+              <span class="summary-num" id="summaryTotalLaps">40</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">DURASI TIAP KOLOM</span>
+              <span class="summary-num" id="summaryLapDuration">15s</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">TOTAL WAKTU</span>
+              <span class="summary-num" id="summaryTotalTime">10:00</span>
+            </div>
+          </div>
+
+          <div class="completed-actions">
+            <button id="restartSameBtn" class="btn-primary btn-large">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon-svg">
+                <path d="M1 4v6h6M23 20v-6h-6"></path>
+                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path>
+              </svg>
+              ULANGI SESI INI
+            </button>
+            <button id="backToSetupBtn" class="btn-outline">
+              PENGATURAN BARU
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span>KRAEPELIN SIMULATOR</span> &bull; <span>DESAIN HITAM PUTIH</span>
+      </div>
+      <div class="footer-right">
+        <span id="wakeLockStatus" class="wake-lock-tag" title="Mencegah layar HP/Laptop mati otomatis">
+          <span class="dot"></span> Layar Selalu Aktif
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- HISTORY MODAL -->
+  <div id="historyModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box card">
+      <div class="modal-header">
+        <h3>Riwayat Sesi Latihan</h3>
+        <button id="closeHistoryBtn" class="btn-icon" aria-label="Tutup Riwayat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="historyListContainer" class="history-list">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="clearHistoryBtn" class="btn-outline">Hapus Riwayat</button>
+        <button id="closeHistoryFooterBtn" class="btn-secondary">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=2"></script>
+</body>
+</html>
+
