@@ -208,39 +208,6 @@ body.theme-light .icon-sun { display: none; }
   line-height: 1.45;
 }
 
-/* In-App Browser (WhatsApp) Tip Banner */
-.inapp-browser-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  background: var(--bg-hover);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 0.75rem 1rem;
-  margin-top: 1.25rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
-.inapp-browser-tip .tip-icon {
-  font-size: 1.25rem;
-  line-height: 1;
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
-
-.inapp-browser-tip .tip-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.inapp-browser-tip strong {
-  color: var(--text-primary);
-}
-
 /* Form Styles */
 .setup-form {
   margin-top: 1.75rem;
