@@ -2421,16 +2421,20 @@ body.theme-light .prep-overlay {
   }
 
   // Play configured cue
-  function triggerLapCue(modeOverride) {
+  function triggerLapCue(modeOverride, cueWordOverride) {
     const mode = modeOverride || activeMode;
     const soundType = mode === 'pauli' && pauliSoundTypeSelect
       ? pauliSoundTypeSelect.value
       : soundTypeSelect.value;
-    const cueWord = mode === 'pauli' ? 'Garis!' : 'Pindah!';
+    const cueWord = cueWordOverride || (mode === 'pauli' ? 'Garis!' : 'Pindah!');
+    const isPauliMinuteComplete = mode === 'pauli' && cueWord.toLowerCase().includes('pindah');
 
     switch (soundType) {
       case 'wood_hit':
         playWoodHit();
+        if (isPauliMinuteComplete) {
+          setTimeout(() => speakCue('Pindah!'), 100);
+        }
         break;
       case 'wood_hit_voice':
         playWoodHit();
@@ -2445,30 +2449,42 @@ body.theme-light .prep-overlay {
         break;
       case 'beep_loud':
         playTone(1100, 260, 'square', 0.6);
+        if (isPauliMinuteComplete) {
+          setTimeout(() => speakCue('Pindah!'), 120);
+        }
         break;
       case 'beep_double':
         playDoubleBeep();
+        if (isPauliMinuteComplete) {
+          setTimeout(() => speakCue('Pindah!'), 180);
+        }
         break;
       case 'bell':
         playBellChime();
+        if (isPauliMinuteComplete) {
+          setTimeout(() => speakCue('Pindah!'), 150);
+        }
         break;
       case 'mute':
         // Silent
         break;
       default:
         playWoodHit();
+        if (isPauliMinuteComplete) {
+          setTimeout(() => speakCue('Pindah!'), 100);
+        }
         break;
     }
 
     // Mobile Haptic Vibration Alert
     if (navigator.vibrate) {
       try {
-        navigator.vibrate(120);
+        navigator.vibrate(isPauliMinuteComplete ? 220 : 120);
       } catch (e) {}
     }
 
     // Trigger Visual High-Contrast Flash
-    triggerVisualFlash(mode);
+    triggerVisualFlash(mode, cueWord);
   }
 
   // Completion fanfare
@@ -2493,9 +2509,12 @@ body.theme-light .prep-overlay {
   }
 
   // Visual Flash on Screen
-  function triggerVisualFlash(modeOverride) {
+  function triggerVisualFlash(modeOverride, cueWordOverride) {
     const mode = modeOverride || activeMode;
-    pindahBanner.textContent = mode === 'pauli' ? 'GARIS!' : 'PINDAH!';
+    const bannerText = cueWordOverride
+      ? cueWordOverride.toUpperCase()
+      : (mode === 'pauli' ? 'GARIS!' : 'PINDAH!');
+    pindahBanner.textContent = bannerText;
     flashOverlay.classList.add('active');
     pindahBanner.style.display = 'block';
 
@@ -2928,11 +2947,13 @@ body.theme-light .prep-overlay {
       }
 
       // Next lap
+      const completedLap = currentLap;
       currentLap++;
       lapRemainingMs = lapDurationSec * 1000 + lapRemainingMs; // maintain fractional accuracy
       if (lapRemainingMs <= 0) lapRemainingMs = lapDurationSec * 1000;
 
-      triggerLapCue();
+      const pauliCue = (activeMode === 'pauli' && completedLap % 4 === 0) ? 'Pindah!' : null;
+      triggerLapCue(null, pauliCue);
     }
 
     updateUI();
@@ -3048,9 +3069,11 @@ body.theme-light .prep-overlay {
     initAudio();
     if (!isRunning) return;
     if (currentLap < totalLaps) {
+      const completedLap = currentLap;
       currentLap++;
       lapRemainingMs = lapDurationSec * 1000;
-      triggerLapCue();
+      const pauliCue = (activeMode === 'pauli' && completedLap % 4 === 0) ? 'Pindah!' : null;
+      triggerLapCue(null, pauliCue);
       updateUI();
     } else {
       finishSession();
