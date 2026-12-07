@@ -18,7 +18,29 @@
   const prepCounterNumber = document.getElementById('prepCounterNumber');
   const pindahBanner = document.getElementById('pindahBanner');
 
-  // Setup inputs
+  // Mode Switcher & Hero Slider Elements
+  const brandBadge = document.getElementById('brandBadge');
+  const modeSwitcher = document.querySelector('.mode-switcher');
+  const tabKraepelin = document.getElementById('tabKraepelin');
+  const tabPauli = document.getElementById('tabPauli');
+  const heroSliderTrack = document.getElementById('heroSliderTrack');
+  const slideKraepelin = document.getElementById('slideKraepelin');
+  const slidePauli = document.getElementById('slidePauli');
+
+  // Pauli Setup inputs
+  const pauliMinutesInput = document.getElementById('pauliMinutesInput');
+  const pauliTotalEstimate = document.getElementById('pauliTotalEstimate');
+  const pauliChips = document.querySelectorAll('.pauli-chip');
+  const btnDecPauliMin = document.getElementById('btnDecPauliMin');
+  const btnIncPauliMin = document.getElementById('btnIncPauliMin');
+  const pauliSoundTypeSelect = document.getElementById('pauliSoundTypeSelect');
+  const pauliTestAudioBtn = document.getElementById('pauliTestAudioBtn');
+  const pauliVolumeSlider = document.getElementById('pauliVolumeSlider');
+  const pauliVolumeDisplay = document.getElementById('pauliVolumeDisplay');
+  const pauliPrepCountdownCheckbox = document.getElementById('pauliPrepCountdownCheckbox');
+  const startPauliBtn = document.getElementById('startPauliBtn');
+
+  // Setup inputs (Kraepelin)
   const totalLapsInput = document.getElementById('totalLapsInput');
   const lapDurationInput = document.getElementById('lapDurationInput');
   const soundTypeSelect = document.getElementById('soundTypeSelect');
@@ -26,7 +48,7 @@
   const volumeDisplay = document.getElementById('volumeDisplay');
   const prepCountdownCheckbox = document.getElementById('prepCountdownCheckbox');
   const totalTimeEstimate = document.getElementById('totalTimeEstimate');
-  const presetChips = document.querySelectorAll('.chip');
+  const presetChips = document.querySelectorAll('.chip:not(.pauli-chip)');
   const btnDecLaps = document.getElementById('btnDecLaps');
   const btnIncLaps = document.getElementById('btnIncLaps');
   const btnDecDuration = document.getElementById('btnDecDuration');
@@ -40,6 +62,7 @@
   const wakeLockStatus = document.getElementById('wakeLockStatus');
 
   // Active Timer displays
+  const currentLapMetaLabel = document.getElementById('currentLapMetaLabel');
   const currentLapBadge = document.getElementById('currentLapBadge');
   const timerStatusBadge = document.getElementById('timerStatusBadge');
   const totalRemainingDisplay = document.getElementById('totalRemainingDisplay');
@@ -48,9 +71,15 @@
   const lapSecondsDisplay = document.getElementById('lapSecondsDisplay');
   const lapSubSeconds = document.getElementById('lapSubSeconds');
   const lapLabelSmall = document.getElementById('lapLabelSmall');
+  const pauliMinuteBar = document.getElementById('pauliMinuteBar');
+  const pauliMinuteLabel = document.getElementById('pauliMinuteLabel');
+  const pauliGarisLabel = document.getElementById('pauliGarisLabel');
+  const pauliSegments = document.querySelectorAll('.pauli-seg');
   const lapLinearFill = document.getElementById('lapLinearFill');
   const totalElapsedDisplay = document.getElementById('totalElapsedDisplay');
+  const lapsRemainingLabel = document.getElementById('lapsRemainingLabel');
   const lapsRemainingDisplay = document.getElementById('lapsRemainingDisplay');
+  const prepInstructionText = document.getElementById('prepInstructionText');
 
   // Controls
   const togglePlayBtn = document.getElementById('togglePlayBtn');
@@ -62,6 +91,10 @@
   const resetSessionBtn = document.getElementById('resetSessionBtn');
 
   // Summary View
+  const completedSubtitle = document.getElementById('completedSubtitle');
+  const summaryLabel1 = document.getElementById('summaryLabel1');
+  const summaryLabel2 = document.getElementById('summaryLabel2');
+  const summaryLabel3 = document.getElementById('summaryLabel3');
   const summaryTotalLaps = document.getElementById('summaryTotalLaps');
   const summaryLapDuration = document.getElementById('summaryLapDuration');
   const summaryTotalTime = document.getElementById('summaryTotalTime');
@@ -81,6 +114,8 @@
   timerProgressRing.style.strokeDasharray = `${CIRCLE_CIRCUMFERENCE}`;
 
   // --- State Variables ---
+  let activeMode = 'kraepelin'; // 'kraepelin' | 'pauli'
+  let pauliTotalMinutes = 60;
   let totalLaps = 40;
   let lapDurationSec = 15;
   let currentLap = 1;
@@ -367,11 +402,11 @@
     }
   }
 
-  // Indonesian Voice Cue "Pindah!" using Web Speech Synthesis
-  function speakPindahCue() {
+  // Indonesian Voice Cue ("Pindah!" for Kraepelin, "Garis!" for Pauli) using Web Speech Synthesis
+  function speakCue(text) {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel(); // Cancel any prior utterance
-      const utterance = new SpeechSynthesisUtterance('Pindah!');
+      const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'id-ID';
       utterance.rate = 1.35; // brisk, authoritative instruction
       utterance.pitch = 1.1;
@@ -387,8 +422,12 @@
   }
 
   // Play configured cue
-  function triggerLapCue() {
-    const soundType = soundTypeSelect.value;
+  function triggerLapCue(modeOverride) {
+    const mode = modeOverride || activeMode;
+    const soundType = mode === 'pauli' && pauliSoundTypeSelect
+      ? pauliSoundTypeSelect.value
+      : soundTypeSelect.value;
+    const cueWord = mode === 'pauli' ? 'Garis!' : 'Pindah!';
 
     switch (soundType) {
       case 'wood_hit':
@@ -396,14 +435,14 @@
         break;
       case 'wood_hit_voice':
         playWoodHit();
-        setTimeout(speakPindahCue, 100);
+        setTimeout(() => speakCue(cueWord), 100);
         break;
       case 'voice_and_beep':
         playTone(1050, 180, 'sine', 0.75);
-        speakPindahCue();
+        speakCue(cueWord);
         break;
       case 'voice_only':
-        speakPindahCue();
+        speakCue(cueWord);
         break;
       case 'beep_loud':
         playTone(1100, 260, 'square', 0.6);
@@ -430,7 +469,7 @@
     }
 
     // Trigger Visual High-Contrast Flash
-    triggerVisualFlash();
+    triggerVisualFlash(mode);
   }
 
   // Completion fanfare
@@ -455,7 +494,9 @@
   }
 
   // Visual Flash on Screen
-  function triggerVisualFlash() {
+  function triggerVisualFlash(modeOverride) {
+    const mode = modeOverride || activeMode;
+    pindahBanner.textContent = mode === 'pauli' ? 'GARIS!' : 'PINDAH!';
     flashOverlay.classList.add('active');
     pindahBanner.style.display = 'block';
 
@@ -599,10 +640,115 @@
     });
   }
 
-  // Audio test button
+  // --- Mode Switcher (Kraepelin <-> Pauli Smooth Slider) ---
+  function switchMode(mode) {
+    activeMode = mode === 'pauli' ? 'pauli' : 'kraepelin';
+    const isPauli = activeMode === 'pauli';
+
+    if (tabKraepelin && tabPauli) {
+      tabKraepelin.classList.toggle('active', !isPauli);
+      tabKraepelin.setAttribute('aria-selected', String(!isPauli));
+      tabPauli.classList.toggle('active', isPauli);
+      tabPauli.setAttribute('aria-selected', String(isPauli));
+    }
+
+    if (modeSwitcher) {
+      modeSwitcher.classList.toggle('pauli-active', isPauli);
+    }
+
+    if (heroSliderTrack) {
+      heroSliderTrack.classList.toggle('pauli-active', isPauli);
+    }
+
+    if (slideKraepelin && slidePauli) {
+      slideKraepelin.classList.toggle('active', !isPauli);
+      slidePauli.classList.toggle('active', isPauli);
+    }
+
+    if (brandBadge) {
+      brandBadge.textContent = isPauli ? 'TES PAULI' : 'TES KRAEPELIN';
+    }
+
+    localStorage.setItem('kraepelin_active_mode', activeMode);
+  }
+
+  if (tabKraepelin) {
+    tabKraepelin.addEventListener('click', () => switchMode('kraepelin'));
+  }
+  if (tabPauli) {
+    tabPauli.addEventListener('click', () => switchMode('pauli'));
+  }
+
+  // Update estimate in Pauli Setup Form
+  function updatePauliEstimates() {
+    if (!pauliMinutesInput || !pauliTotalEstimate) return;
+    const mins = Math.max(1, parseInt(pauliMinutesInput.value, 10) || 60);
+    const totalIntervals = mins * 4;
+    pauliTotalEstimate.textContent = `Total: ${mins} menit (${totalIntervals} interval × 15 detik)`;
+  }
+
+  function syncPauliChips() {
+    if (!pauliMinutesInput) return;
+    const currentVal = pauliMinutesInput.value;
+    pauliChips.forEach(chip => {
+      if (chip.getAttribute('data-minutes') === currentVal) {
+        chip.classList.add('active');
+      } else {
+        chip.classList.remove('active');
+      }
+    });
+  }
+
+  if (btnDecPauliMin) {
+    btnDecPauliMin.addEventListener('click', () => {
+      let val = parseInt(pauliMinutesInput.value, 10) || 60;
+      if (val > 1) {
+        pauliMinutesInput.value = val - 1;
+        syncPauliChips();
+        updatePauliEstimates();
+      }
+    });
+  }
+
+  if (btnIncPauliMin) {
+    btnIncPauliMin.addEventListener('click', () => {
+      let val = parseInt(pauliMinutesInput.value, 10) || 60;
+      if (val < 120) {
+        pauliMinutesInput.value = val + 1;
+        syncPauliChips();
+        updatePauliEstimates();
+      }
+    });
+  }
+
+  if (pauliMinutesInput) {
+    pauliMinutesInput.addEventListener('input', () => {
+      syncPauliChips();
+      updatePauliEstimates();
+    });
+  }
+
+  pauliChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      const mins = chip.getAttribute('data-minutes');
+      pauliMinutesInput.value = mins;
+      pauliChips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      updatePauliEstimates();
+    });
+  });
+
+  if (pauliTestAudioBtn) {
+    pauliTestAudioBtn.addEventListener('click', () => {
+      initAudio();
+      triggerLapCue('pauli');
+    });
+  }
+
+  // Audio test button (Kraepelin)
   testAudioBtn.addEventListener('click', () => {
     initAudio();
-    triggerLapCue();
+    triggerLapCue('kraepelin');
   });
 
   // --- Volume Booster Controller ---
@@ -614,15 +760,23 @@
     return 'Maksimal (Keras Banget! ⚡)';
   }
 
-  function updateVolumeDisplay() {
-    if (!volumeSlider || !volumeDisplay) return;
-    const val = parseInt(volumeSlider.value, 10);
-    volumeDisplay.textContent = `${val}% (${getVolumeDescription(val)})`;
+  function updateVolumeDisplay(sourceSlider) {
+    const activeSlider = sourceSlider || volumeSlider;
+    if (!activeSlider) return;
+    const val = parseInt(activeSlider.value, 10);
+    if (volumeSlider && volumeSlider.value !== String(val)) volumeSlider.value = val;
+    if (pauliVolumeSlider && pauliVolumeSlider.value !== String(val)) pauliVolumeSlider.value = val;
+    const text = `${val}% (${getVolumeDescription(val)})`;
+    if (volumeDisplay) volumeDisplay.textContent = text;
+    if (pauliVolumeDisplay) pauliVolumeDisplay.textContent = text;
     localStorage.setItem('kraepelin_volume', val);
   }
 
   if (volumeSlider) {
-    volumeSlider.addEventListener('input', updateVolumeDisplay);
+    volumeSlider.addEventListener('input', () => updateVolumeDisplay(volumeSlider));
+  }
+  if (pauliVolumeSlider) {
+    pauliVolumeSlider.addEventListener('input', () => updateVolumeDisplay(pauliVolumeSlider));
   }
 
   // --- Theme Toggle ---
@@ -657,9 +811,10 @@
     }
   });
 
-  // --- Start Session Flow ---
+  // --- Start Session Flow (Kraepelin & Pauli) ---
   startTimerBtn.addEventListener('click', () => {
     initAudio();
+    activeMode = 'kraepelin';
     totalLaps = Math.max(1, parseInt(totalLapsInput.value, 10) || 40);
     lapDurationSec = Math.max(3, parseInt(lapDurationInput.value, 10) || 15);
 
@@ -667,6 +822,10 @@
     localStorage.setItem('kraepelin_laps', totalLaps);
     localStorage.setItem('kraepelin_duration', lapDurationSec);
     localStorage.setItem('kraepelin_sound', soundTypeSelect.value);
+
+    if (prepInstructionText) {
+      prepInstructionText.textContent = 'MULAI DARI KOLOM PERTAMA';
+    }
 
     const withPrep = prepCountdownCheckbox.checked;
 
@@ -678,6 +837,36 @@
       startSession();
     }
   });
+
+  if (startPauliBtn) {
+    startPauliBtn.addEventListener('click', () => {
+      initAudio();
+      activeMode = 'pauli';
+      pauliTotalMinutes = Math.max(1, Math.min(120, parseInt(pauliMinutesInput.value, 10) || 60));
+      lapDurationSec = 15;
+      totalLaps = pauliTotalMinutes * 4;
+
+      // Save Pauli preferences
+      localStorage.setItem('pauli_minutes', pauliTotalMinutes);
+      if (pauliSoundTypeSelect) {
+        localStorage.setItem('pauli_sound', pauliSoundTypeSelect.value);
+      }
+
+      if (prepInstructionText) {
+        prepInstructionText.textContent = 'SIAPKAN KERTAS PAULI • GARIS TIAP 15 DETIK';
+      }
+
+      const withPrep = pauliPrepCountdownCheckbox ? pauliPrepCountdownCheckbox.checked : true;
+
+      if (withPrep) {
+        runPrepCountdown(() => {
+          startSession();
+        });
+      } else {
+        startSession();
+      }
+    });
+  }
 
   // 3-2-1 Preparation Countdown
   function runPrepCountdown(callback) {
@@ -752,12 +941,6 @@
 
   // --- UI Update Renderer ---
   function updateUI() {
-    // Current Lap & Status
-    const paddedCurrent = currentLap.toString().padStart(2, '0');
-    const paddedTotal = totalLaps.toString().padStart(2, '0');
-    currentLapBadge.textContent = `${paddedCurrent} / ${paddedTotal}`;
-    lapLabelSmall.textContent = `KOLOM ${currentLap}`;
-
     // Digits
     const safeRemainingSec = Math.max(0, lapRemainingMs / 1000);
     const wholeSeconds = Math.ceil(safeRemainingSec);
@@ -779,6 +962,54 @@
     const overallFraction = Math.max(0, Math.min(1, completedLapsFraction / totalLaps));
     overallProgressBar.style.width = `${(overallFraction * 100).toFixed(1)}%`;
 
+    // Mode-specific labels & Pauli 4-segment minute indicator
+    if (activeMode === 'pauli') {
+      const currentMinute = Math.ceil(currentLap / 4);
+      const currentGaris = ((currentLap - 1) % 4) + 1;
+      const paddedMin = currentMinute.toString().padStart(2, '0');
+      const paddedTotalMin = pauliTotalMinutes.toString().padStart(2, '0');
+
+      if (currentLapMetaLabel) currentLapMetaLabel.textContent = 'MENIT BERJALAN';
+      currentLapBadge.textContent = `${paddedMin} / ${paddedTotalMin}`;
+      lapLabelSmall.textContent = `MENIT ${currentMinute} • GARIS ${currentGaris}/4`;
+
+      if (pauliMinuteBar) pauliMinuteBar.classList.remove('hidden');
+      if (pauliMinuteLabel) pauliMinuteLabel.textContent = `MENIT ${currentMinute} / ${pauliTotalMinutes}`;
+      if (pauliGarisLabel) pauliGarisLabel.textContent = `GARIS ${currentGaris} / 4 (15s)`;
+
+      const segFillPct = ((1 - lapRatio) * 100).toFixed(1);
+      pauliSegments.forEach(seg => {
+        const segNum = parseInt(seg.getAttribute('data-seg'), 10);
+        const fill = seg.querySelector('.pauli-seg-fill');
+        if (segNum < currentGaris) {
+          seg.classList.add('done');
+          seg.classList.remove('active');
+          if (fill) fill.style.width = '100%';
+        } else if (segNum === currentGaris) {
+          seg.classList.remove('done');
+          seg.classList.add('active');
+          if (fill) fill.style.width = `${segFillPct}%`;
+        } else {
+          seg.classList.remove('done', 'active');
+          if (fill) fill.style.width = '0%';
+        }
+      });
+
+      if (lapsRemainingLabel) lapsRemainingLabel.textContent = 'SISA GARIS';
+      lapsRemainingDisplay.textContent = `${totalLaps - currentLap} Garis`;
+    } else {
+      const paddedCurrent = currentLap.toString().padStart(2, '0');
+      const paddedTotal = totalLaps.toString().padStart(2, '0');
+
+      if (currentLapMetaLabel) currentLapMetaLabel.textContent = 'KOLOM BERJALAN';
+      currentLapBadge.textContent = `${paddedCurrent} / ${paddedTotal}`;
+      lapLabelSmall.textContent = `KOLOM ${currentLap}`;
+
+      if (pauliMinuteBar) pauliMinuteBar.classList.add('hidden');
+      if (lapsRemainingLabel) lapsRemainingLabel.textContent = 'KOLOM TERSISA';
+      lapsRemainingDisplay.textContent = `${totalLaps - currentLap} Kolom`;
+    }
+
     // Total Time Displays
     const totalDurationSec = totalLaps * lapDurationSec;
     const elapsedSec = Math.floor(totalElapsedMs / 1000);
@@ -786,9 +1017,6 @@
 
     totalRemainingDisplay.textContent = formatMinutesSeconds(remainingTotalSec);
     totalElapsedDisplay.textContent = formatMinutesSeconds(elapsedSec);
-
-    const remainingLapsCount = totalLaps - currentLap;
-    lapsRemainingDisplay.textContent = `${remainingLapsCount} Kolom`;
   }
 
   // --- Controls Handlers ---
@@ -862,10 +1090,24 @@
     stopSession();
     playCompletionFanfare();
 
-    summaryTotalLaps.textContent = `${totalLaps} Kolom`;
-    summaryLapDuration.textContent = `${lapDurationSec} Detik`;
     const finalSec = Math.floor(totalElapsedMs / 1000);
-    summaryTotalTime.textContent = formatMinutesSeconds(finalSec);
+    if (activeMode === 'pauli') {
+      if (completedSubtitle) completedSubtitle.textContent = 'Seluruh sesi tes Pauli berhasil dikerjakan.';
+      if (summaryLabel1) summaryLabel1.textContent = 'TOTAL MENIT';
+      summaryTotalLaps.textContent = `${pauliTotalMinutes} Menit`;
+      if (summaryLabel2) summaryLabel2.textContent = 'TOTAL GARIS (15s)';
+      summaryLapDuration.textContent = `${totalLaps} Garis`;
+      if (summaryLabel3) summaryLabel3.textContent = 'TOTAL WAKTU';
+      summaryTotalTime.textContent = formatMinutesSeconds(finalSec);
+    } else {
+      if (completedSubtitle) completedSubtitle.textContent = 'Seluruh kolom Kraepelin berhasil dikerjakan.';
+      if (summaryLabel1) summaryLabel1.textContent = 'TOTAL KOLOM';
+      summaryTotalLaps.textContent = `${totalLaps} Kolom`;
+      if (summaryLabel2) summaryLabel2.textContent = 'DURASI TIAP KOLOM';
+      summaryLapDuration.textContent = `${lapDurationSec} Detik`;
+      if (summaryLabel3) summaryLabel3.textContent = 'TOTAL WAKTU';
+      summaryTotalTime.textContent = formatMinutesSeconds(finalSec);
+    }
 
     saveSessionToHistory();
     showView('completed');
@@ -873,7 +1115,9 @@
 
   restartSameBtn.addEventListener('click', () => {
     initAudio();
-    const withPrep = prepCountdownCheckbox.checked;
+    const withPrep = activeMode === 'pauli'
+      ? (pauliPrepCountdownCheckbox ? pauliPrepCountdownCheckbox.checked : true)
+      : prepCountdownCheckbox.checked;
     if (withPrep) {
       runPrepCountdown(() => startSession());
     } else {
@@ -895,8 +1139,10 @@
       });
       const finalSec = Math.floor(totalElapsedMs / 1000);
       history.unshift({
+        mode: activeMode,
         date: dateStr,
         laps: totalLaps,
+        minutes: activeMode === 'pauli' ? pauliTotalMinutes : null,
         duration: lapDurationSec,
         totalTime: formatMinutesSeconds(finalSec)
       });
@@ -915,10 +1161,16 @@
         historyListContainer.innerHTML = '<div class="history-empty">Belum ada riwayat latihan. Selesaikan satu sesi untuk melihat catatan di sini.</div>';
         return;
       }
-      historyListContainer.innerHTML = history.map(item => `
+      historyListContainer.innerHTML = history.map(item => {
+        const isPauli = item.mode === 'pauli';
+        const badge = isPauli ? 'PAULI' : 'KRAEPELIN';
+        const titleText = isPauli
+          ? `${item.minutes || Math.round(item.laps / 4)} Menit (${item.laps} Garis)`
+          : `${item.laps} Kolom (${item.duration}s/kolom)`;
+        return `
         <div class="history-item">
           <div class="history-left">
-            <span class="history-title">${item.laps} Kolom (${item.duration}s/kolom)</span>
+            <span class="history-title"><span class="history-mode-badge">${badge}</span>${titleText}</span>
             <span class="history-date">${item.date}</span>
           </div>
           <div class="history-right">
@@ -926,7 +1178,8 @@
             <span class="history-tag">SELESAI</span>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     } catch (e) {
       historyListContainer.innerHTML = '<div class="history-empty">Gagal memuat riwayat.</div>';
     }
@@ -975,7 +1228,11 @@
         if (isRunning) {
           setPauseState(!isPaused);
         } else if (views.setup.classList.contains('active')) {
-          startTimerBtn.click();
+          if (activeMode === 'pauli' && startPauliBtn) {
+            startPauliBtn.click();
+          } else {
+            startTimerBtn.click();
+          }
         }
         break;
       case 'ArrowRight':
@@ -1023,7 +1280,27 @@
   }
   updateVolumeDisplay();
 
+  // Load saved Pauli preferences
+  const savedPauliMin = localStorage.getItem('pauli_minutes');
+  if (savedPauliMin && pauliMinutesInput) {
+    pauliMinutesInput.value = savedPauliMin;
+    syncPauliChips();
+  }
+
+  const savedPauliSound = localStorage.getItem('pauli_sound');
+  if (savedPauliSound && pauliSoundTypeSelect) {
+    pauliSoundTypeSelect.value = savedPauliSound;
+  }
+
+  const savedActiveMode = localStorage.getItem('kraepelin_active_mode');
+  if (savedActiveMode === 'pauli') {
+    switchMode('pauli');
+  } else {
+    switchMode('kraepelin');
+  }
+
   updateSetupEstimates();
+  updatePauliEstimates();
 
 })();
 

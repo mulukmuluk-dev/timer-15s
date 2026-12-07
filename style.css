@@ -1181,3 +1181,205 @@ body.theme-light .prep-overlay {
   color: var(--text-secondary);
 }
 
+/* ==========================================================================
+   MODE SWITCHER & SMOOTH HERO SLIDER (KRAEPELIN / PAULI)
+   ========================================================================== */
+.mode-switcher-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.mode-switcher {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 340px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.mode-switcher-pill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  background: var(--text-primary);
+  border-radius: calc(var(--radius-md) - 2px);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+
+.mode-switcher.pauli-active .mode-switcher-pill {
+  transform: translateX(100%);
+}
+
+.mode-tab {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+  border-radius: calc(var(--radius-md) - 2px);
+  transition: color 0.3s ease;
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.active {
+  color: var(--bg-primary);
+}
+
+/* Hero Slider */
+.hero-slider-viewport {
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.hero-slider-track {
+  display: flex;
+  width: 200%;
+  align-items: flex-start;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-slider-track.pauli-active {
+  transform: translateX(-50%);
+}
+
+.hero-slide {
+  width: 50%;
+  flex-shrink: 0;
+  padding: 2px;
+  opacity: 0.35;
+  transform: scale(0.985);
+  transition: opacity 0.35s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-slide.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Pauli Cycle Info Box */
+.pauli-cycle-info {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+}
+
+.pauli-cycle-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+}
+
+.cycle-step {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.cycle-step em {
+  font-style: normal;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.cycle-arrow {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* Pauli Active Timer 4-Segment Minute Bar */
+.pauli-minute-bar {
+  width: 100%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.pauli-minute-bar.hidden {
+  display: none;
+}
+
+.pauli-minute-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin-bottom: 0.45rem;
+}
+
+.pauli-segments {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.pauli-seg {
+  height: 8px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.pauli-seg-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--text-primary);
+  transition: width 0.08s linear;
+}
+
+.pauli-seg.done .pauli-seg-fill {
+  width: 100%;
+}
+
+.pauli-seg.active {
+  border-color: var(--text-primary);
+}
+
+/* History Mode Badge */
+.history-mode-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--text-primary);
+  border-radius: var(--radius-sm);
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+

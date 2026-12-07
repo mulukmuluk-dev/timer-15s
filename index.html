@@ -20,7 +20,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="brand">
-        <span class="brand-badge">TES KRAEPELIN</span>
+        <span class="brand-badge" id="brandBadge">TES KRAEPELIN</span>
         <h1 class="brand-title">TIMER 15s</h1>
       </div>
       <div class="header-actions">
@@ -58,123 +58,270 @@
     <main class="main-content">
       <!-- SETUP VIEW -->
       <section id="setupView" class="view-panel active">
-        <div class="card setup-card">
-          <div class="card-header">
-            <h2>Pengaturan Sesi Latihan</h2>
-            <p>Simulasi instruksi perpindahan kolom tes koran Kraepelin (15 detik/kolom).</p>
+        <!-- Mode Switcher (Kraepelin / Pauli) -->
+        <div class="mode-switcher-wrap">
+          <div class="mode-switcher" role="tablist" aria-label="Pilih Mode Tes">
+            <div class="mode-switcher-pill" id="modeSwitcherPill" aria-hidden="true"></div>
+            <button type="button" class="mode-tab active" id="tabKraepelin" data-mode="kraepelin" role="tab" aria-selected="true">
+              KRAEPELIN
+            </button>
+            <button type="button" class="mode-tab" id="tabPauli" data-mode="pauli" role="tab" aria-selected="false">
+              PAULI
+            </button>
           </div>
+        </div>
 
-          <form id="setupForm" class="setup-form" onsubmit="event.preventDefault();">
-            <!-- Jumlah Lap/Kolom -->
-            <div class="form-group">
-              <label for="totalLapsInput">
-                <span class="label-text">Jumlah Kolom (Lap)</span>
-                <span class="label-desc" id="totalTimeEstimate">Total: 40 kolom (10 menit 00 detik)</span>
-              </label>
-              
-              <div class="preset-chips">
-                <button type="button" class="chip" data-laps="10">10 Lap</button>
-                <button type="button" class="chip" data-laps="20">20 Lap</button>
-                <button type="button" class="chip active" data-laps="40">40 Lap (Standar)</button>
-                <button type="button" class="chip" data-laps="50">50 Lap</button>
-              </div>
-
-              <div class="input-stepper">
-                <button type="button" id="btnDecLaps" class="stepper-btn" aria-label="Kurangi Lap">-</button>
-                <input type="number" id="totalLapsInput" min="1" max="200" value="40" required>
-                <button type="button" id="btnIncLaps" class="stepper-btn" aria-label="Tambah Lap">+</button>
-                <span class="input-suffix">KOLOM</span>
-              </div>
-            </div>
-
-            <!-- Durasi per Lap -->
-            <div class="form-group">
-              <label for="lapDurationInput">
-                <span class="label-text">Durasi Tiap Kolom</span>
-                <span class="label-desc">Standar tes Kraepelin adalah 15 detik per kolom.</span>
-              </label>
-              <div class="input-stepper">
-                <button type="button" id="btnDecDuration" class="stepper-btn" aria-label="Kurangi Durasi">-</button>
-                <input type="number" id="lapDurationInput" min="3" max="300" value="15" required>
-                <button type="button" id="btnIncDuration" class="stepper-btn" aria-label="Tambah Durasi">+</button>
-                <span class="input-suffix">DETIK</span>
-              </div>
-            </div>
-
-            <!-- Tipe Suara & Notifikasi -->
-            <div class="form-group">
-              <label for="soundTypeSelect">
-                <span class="label-text">Suara Tanda "Pindah"</span>
-                <span class="label-desc">Bunyi yang diputar tepat saat perpindahan kolom.</span>
-              </label>
-              <div class="sound-select-row">
-                <select id="soundTypeSelect" class="select-input">
-                  <option value="wood_hit" selected>Suara Tek (Wood Hard Hit - Ekstra Keras)</option>
-                  <option value="wood_hit_voice">Suara Tek + Aba-aba "PINDAH!"</option>
-                  <option value="voice_and_beep">Suara "PINDAH!" + Beep</option>
-                  <option value="voice_only">Suara "PINDAH!" Saja</option>
-                  <option value="beep_loud">Beep Keras (Tinggi)</option>
-                  <option value="beep_double">Double Beep (Pip-Pip)</option>
-                  <option value="bell">Lonceng / Chime</option>
-                  <option value="mute">Hening (Hanya Visual Flash)</option>
-                </select>
-                <button type="button" id="testAudioBtn" class="btn-outline" title="Tes Suara">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon-svg">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                  </svg>
-                  Tes Suara
-                </button>
-              </div>
-            </div>
-
-            <!-- Volume Booster Slider -->
-            <div class="form-group">
-              <label for="volumeSlider">
-                <div class="label-row">
-                  <span class="label-text">Kekerasan Volume Suara</span>
-                  <span class="badge-volume" id="volumeDisplay">250% (Sangat Keras)</span>
+        <!-- Smooth Sliding Hero Section -->
+        <div class="hero-slider-viewport" id="heroSliderViewport">
+          <div class="hero-slider-track" id="heroSliderTrack">
+            <!-- SLIDE 1: KRAEPELIN -->
+            <div class="hero-slide active" id="slideKraepelin">
+              <div class="card setup-card">
+                <div class="card-header">
+                  <h2>Pengaturan Tes Kraepelin</h2>
+                  <p>Simulasi instruksi perpindahan kolom tes koran Kraepelin (15 detik/kolom).</p>
                 </div>
-                <span class="label-desc">Volume suara tek telah diperkeras agar terdengar sangat jelas saat Anda fokus menulis di lembar kertas.</span>
-              </label>
-              <div class="volume-slider-row">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-                <input type="range" id="volumeSlider" min="50" max="350" step="10" value="250" class="range-slider">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
+
+                <form id="setupForm" class="setup-form" onsubmit="event.preventDefault();">
+                  <!-- Jumlah Lap/Kolom -->
+                  <div class="form-group">
+                    <label for="totalLapsInput">
+                      <span class="label-text">Jumlah Kolom (Lap)</span>
+                      <span class="label-desc" id="totalTimeEstimate">Total: 40 kolom (10 menit 00 detik)</span>
+                    </label>
+                    
+                    <div class="preset-chips">
+                      <button type="button" class="chip" data-laps="10">10 Lap</button>
+                      <button type="button" class="chip" data-laps="20">20 Lap</button>
+                      <button type="button" class="chip active" data-laps="40">40 Lap (Standar)</button>
+                      <button type="button" class="chip" data-laps="50">50 Lap</button>
+                    </div>
+
+                    <div class="input-stepper">
+                      <button type="button" id="btnDecLaps" class="stepper-btn" aria-label="Kurangi Lap">-</button>
+                      <input type="number" id="totalLapsInput" min="1" max="200" value="40" required>
+                      <button type="button" id="btnIncLaps" class="stepper-btn" aria-label="Tambah Lap">+</button>
+                      <span class="input-suffix">KOLOM</span>
+                    </div>
+                  </div>
+
+                  <!-- Durasi per Lap -->
+                  <div class="form-group">
+                    <label for="lapDurationInput">
+                      <span class="label-text">Durasi Tiap Kolom</span>
+                      <span class="label-desc">Standar tes Kraepelin adalah 15 detik per kolom.</span>
+                    </label>
+                    <div class="input-stepper">
+                      <button type="button" id="btnDecDuration" class="stepper-btn" aria-label="Kurangi Durasi">-</button>
+                      <input type="number" id="lapDurationInput" min="3" max="300" value="15" required>
+                      <button type="button" id="btnIncDuration" class="stepper-btn" aria-label="Tambah Durasi">+</button>
+                      <span class="input-suffix">DETIK</span>
+                    </div>
+                  </div>
+
+                  <!-- Tipe Suara & Notifikasi -->
+                  <div class="form-group">
+                    <label for="soundTypeSelect">
+                      <span class="label-text">Suara Tanda "Pindah"</span>
+                      <span class="label-desc">Bunyi yang diputar tepat saat perpindahan kolom.</span>
+                    </label>
+                    <div class="sound-select-row">
+                      <select id="soundTypeSelect" class="select-input">
+                        <option value="wood_hit" selected>Suara Tek (Wood Hard Hit - Ekstra Keras)</option>
+                        <option value="wood_hit_voice">Suara Tek + Aba-aba "PINDAH!"</option>
+                        <option value="voice_and_beep">Suara "PINDAH!" + Beep</option>
+                        <option value="voice_only">Suara "PINDAH!" Saja</option>
+                        <option value="beep_loud">Beep Keras (Tinggi)</option>
+                        <option value="beep_double">Double Beep (Pip-Pip)</option>
+                        <option value="bell">Lonceng / Chime</option>
+                        <option value="mute">Hening (Hanya Visual Flash)</option>
+                      </select>
+                      <button type="button" id="testAudioBtn" class="btn-outline" title="Tes Suara">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon-svg">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        </svg>
+                        Tes Suara
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Volume Booster Slider -->
+                  <div class="form-group">
+                    <label for="volumeSlider">
+                      <div class="label-row">
+                        <span class="label-text">Kekerasan Volume Suara</span>
+                        <span class="badge-volume" id="volumeDisplay">250% (Sangat Keras)</span>
+                      </div>
+                      <span class="label-desc">Volume suara tek telah diperkeras agar terdengar sangat jelas saat Anda fokus menulis di lembar kertas.</span>
+                    </label>
+                    <div class="volume-slider-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                      <input type="range" id="volumeSlider" min="50" max="350" step="10" value="250" class="range-slider">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- Countdown Persiapan -->
+                  <div class="form-group-checkbox">
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="prepCountdownCheckbox" checked>
+                      <span class="checkmark"></span>
+                      <span class="checkbox-label">
+                        <strong>Hitung Mundur Persiapan (3 Detik)</strong>
+                        <span class="subtext">Beri jeda 3 detik "3... 2... 1... MULAI" sebelum kolom pertama dimulai.</span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <!-- Start Button -->
+                  <div class="form-actions">
+                    <button type="button" id="startTimerBtn" class="btn-primary btn-large">
+                      <svg viewBox="0 0 24 24" fill="currentColor" class="btn-icon-svg">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                      </svg>
+                      MULAI TES KRAEPELIN
+                    </button>
+                  </div>
+                </form>
+
+                <div class="keyboard-guide">
+                  <span><strong>Pintasan:</strong> [Spasi] Jeda/Lanjut &bull; [Panah Kanan] Lewati Lap &bull; [T] Tema &bull; [F] Layar Penuh</span>
+                </div>
               </div>
             </div>
 
-            <!-- Countdown Persiapan -->
-            <div class="form-group-checkbox">
-              <label class="checkbox-container">
-                <input type="checkbox" id="prepCountdownCheckbox" checked>
-                <span class="checkmark"></span>
-                <span class="checkbox-label">
-                  <strong>Hitung Mundur Persiapan (3 Detik)</strong>
-                  <span class="subtext">Beri jeda 3 detik "3... 2... 1... MULAI" sebelum kolom pertama dimulai.</span>
-                </span>
-              </label>
-            </div>
+            <!-- SLIDE 2: PAULI -->
+            <div class="hero-slide" id="slidePauli">
+              <div class="card setup-card">
+                <div class="card-header">
+                  <h2>Pengaturan Tes Pauli</h2>
+                  <p>Simulasi tes Pauli: setiap 1 menit terbagi menjadi 4 interval 15 detik dengan aba-aba "GARIS!".</p>
+                </div>
 
-            <!-- Start Button -->
-            <div class="form-actions">
-              <button type="button" id="startTimerBtn" class="btn-primary btn-large">
-                <svg viewBox="0 0 24 24" fill="currentColor" class="btn-icon-svg">
-                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                </svg>
-                MULAI TES
-              </button>
-            </div>
-          </form>
+                <form id="pauliSetupForm" class="setup-form" onsubmit="event.preventDefault();">
+                  <!-- Durasi Total (Menit) -->
+                  <div class="form-group">
+                    <label for="pauliMinutesInput">
+                      <span class="label-text">Durasi Total Tes (Menit)</span>
+                      <span class="label-desc" id="pauliTotalEstimate">Total: 60 menit (240 interval &times; 15 detik)</span>
+                    </label>
 
-          <div class="keyboard-guide">
-            <span><strong>Pintasan:</strong> [Spasi] Jeda/Lanjut &bull; [Panah Kanan] Lewati Lap &bull; [T] Tema &bull; [F] Layar Penuh</span>
+                    <div class="preset-chips">
+                      <button type="button" class="chip pauli-chip" data-minutes="15">15 Menit</button>
+                      <button type="button" class="chip pauli-chip" data-minutes="30">30 Menit</button>
+                      <button type="button" class="chip pauli-chip" data-minutes="45">45 Menit</button>
+                      <button type="button" class="chip pauli-chip active" data-minutes="60">60 Menit (Standar)</button>
+                    </div>
+
+                    <div class="input-stepper">
+                      <button type="button" id="btnDecPauliMin" class="stepper-btn" aria-label="Kurangi Menit">-</button>
+                      <input type="number" id="pauliMinutesInput" min="1" max="120" value="60" required>
+                      <button type="button" id="btnIncPauliMin" class="stepper-btn" aria-label="Tambah Menit">+</button>
+                      <span class="input-suffix">MENIT</span>
+                    </div>
+                  </div>
+
+                  <!-- Pola Pembagian 1 Menit -->
+                  <div class="form-group">
+                    <span class="label-text">Pola Siklus Pauli</span>
+                    <div class="pauli-cycle-info">
+                      <div class="pauli-cycle-steps">
+                        <span class="cycle-step">15s <em>Garis 1</em></span>
+                        <span class="cycle-arrow">&rarr;</span>
+                        <span class="cycle-step">15s <em>Garis 2</em></span>
+                        <span class="cycle-arrow">&rarr;</span>
+                        <span class="cycle-step">15s <em>Garis 3</em></span>
+                        <span class="cycle-arrow">&rarr;</span>
+                        <span class="cycle-step">15s <em>Garis 4</em></span>
+                      </div>
+                      <p class="label-desc">Setiap 1 menit (4 &times; 15 detik) selesai, siklus otomatis mengulang ke menit berikutnya hingga durasi total habis.</p>
+                    </div>
+                  </div>
+
+                  <!-- Tipe Suara & Notifikasi Pauli -->
+                  <div class="form-group">
+                    <label for="pauliSoundTypeSelect">
+                      <span class="label-text">Suara Tanda "Garis"</span>
+                      <span class="label-desc">Bunyi yang diputar setiap kali interval 15 detik selesai.</span>
+                    </label>
+                    <div class="sound-select-row">
+                      <select id="pauliSoundTypeSelect" class="select-input">
+                        <option value="wood_hit_voice" selected>Suara Tek + Aba-aba "GARIS!"</option>
+                        <option value="voice_and_beep">Suara "GARIS!" + Beep</option>
+                        <option value="voice_only">Suara "GARIS!" Saja</option>
+                        <option value="wood_hit">Suara Tek (Wood Hard Hit - Ekstra Keras)</option>
+                        <option value="beep_loud">Beep Keras (Tinggi)</option>
+                        <option value="beep_double">Double Beep (Pip-Pip)</option>
+                        <option value="bell">Lonceng / Chime</option>
+                        <option value="mute">Hening (Hanya Visual Flash)</option>
+                      </select>
+                      <button type="button" id="pauliTestAudioBtn" class="btn-outline" title="Tes Suara Garis">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon-svg">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        </svg>
+                        Tes Suara
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Volume Booster Slider (Synced) -->
+                  <div class="form-group">
+                    <label for="pauliVolumeSlider">
+                      <div class="label-row">
+                        <span class="label-text">Kekerasan Volume Suara</span>
+                        <span class="badge-volume" id="pauliVolumeDisplay">250% (Sangat Keras)</span>
+                      </div>
+                      <span class="label-desc">Disinkronkan dengan pengaturan volume utama agar aba-aba "GARIS!" terdengar jelas.</span>
+                    </label>
+                    <div class="volume-slider-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                      <input type="range" id="pauliVolumeSlider" min="50" max="350" step="10" value="250" class="range-slider">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="vol-icon">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- Countdown Persiapan -->
+                  <div class="form-group-checkbox">
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="pauliPrepCountdownCheckbox" checked>
+                      <span class="checkmark"></span>
+                      <span class="checkbox-label">
+                        <strong>Hitung Mundur Persiapan (3 Detik)</strong>
+                        <span class="subtext">Beri jeda 3 detik "3... 2... 1... MULAI" sebelum menit pertama dimulai.</span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <!-- Start Button -->
+                  <div class="form-actions">
+                    <button type="button" id="startPauliBtn" class="btn-primary btn-large">
+                      <svg viewBox="0 0 24 24" fill="currentColor" class="btn-icon-svg">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                      </svg>
+                      MULAI TES PAULI
+                    </button>
+                  </div>
+                </form>
+
+                <div class="keyboard-guide">
+                  <span><strong>Pintasan:</strong> [Spasi] Jeda/Lanjut &bull; [Panah Kanan] Lewati Garis &bull; [T] Tema &bull; [F] Layar Penuh</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -186,7 +333,7 @@
           <!-- Top Indicators -->
           <div class="timer-meta-bar">
             <div class="meta-item">
-              <span class="meta-label">KOLOM BERJALAN</span>
+              <span class="meta-label" id="currentLapMetaLabel">KOLOM BERJALAN</span>
               <span class="meta-value" id="currentLapBadge">01 / 40</span>
             </div>
             <div class="meta-item text-center">
@@ -221,6 +368,20 @@
             </div>
           </div>
 
+          <!-- Pauli 1-Minute 4x15s Segment Bar (only shown in Pauli mode) -->
+          <div id="pauliMinuteBar" class="pauli-minute-bar hidden">
+            <div class="pauli-minute-header">
+              <span id="pauliMinuteLabel">MENIT 1</span>
+              <span id="pauliGarisLabel">GARIS 1 / 4 (15s)</span>
+            </div>
+            <div class="pauli-segments">
+              <div class="pauli-seg" data-seg="1"><div class="pauli-seg-fill"></div></div>
+              <div class="pauli-seg" data-seg="2"><div class="pauli-seg-fill"></div></div>
+              <div class="pauli-seg" data-seg="3"><div class="pauli-seg-fill"></div></div>
+              <div class="pauli-seg" data-seg="4"><div class="pauli-seg-fill"></div></div>
+            </div>
+          </div>
+
           <!-- Sisa Detik Linear Bar for extra visual clarity -->
           <div class="lap-linear-bar">
             <div id="lapLinearFill" class="lap-linear-fill" style="width: 100%;"></div>
@@ -233,7 +394,7 @@
               <span class="stat-value" id="totalElapsedDisplay">00:00</span>
             </div>
             <div class="stat-card">
-              <span class="stat-label">KOLOM TERSISA</span>
+              <span class="stat-label" id="lapsRemainingLabel">KOLOM TERSISA</span>
               <span class="stat-value" id="lapsRemainingDisplay">39 Kolom</span>
             </div>
           </div>
@@ -283,7 +444,7 @@
         <div class="prep-box">
           <div class="prep-sub">SIAPKAN KERTAS DAN ALAT TULIS</div>
           <div class="prep-counter" id="prepCounterNumber">3</div>
-          <div class="prep-instruction">MULAI DARI KOLOM PERTAMA</div>
+          <div class="prep-instruction" id="prepInstructionText">MULAI DARI KOLOM PERTAMA</div>
         </div>
       </div>
 
@@ -297,19 +458,19 @@
             </svg>
           </div>
           <h2>TES SELESAI!</h2>
-          <p class="completed-subtitle">Seluruh kolom Kraepelin berhasil dikerjakan.</p>
+          <p class="completed-subtitle" id="completedSubtitle">Seluruh kolom Kraepelin berhasil dikerjakan.</p>
 
           <div class="summary-grid">
             <div class="summary-item">
-              <span class="summary-label">TOTAL KOLOM</span>
+              <span class="summary-label" id="summaryLabel1">TOTAL KOLOM</span>
               <span class="summary-num" id="summaryTotalLaps">40</span>
             </div>
             <div class="summary-item">
-              <span class="summary-label">DURASI TIAP KOLOM</span>
+              <span class="summary-label" id="summaryLabel2">DURASI TIAP KOLOM</span>
               <span class="summary-num" id="summaryLapDuration">15s</span>
             </div>
             <div class="summary-item">
-              <span class="summary-label">TOTAL WAKTU</span>
+              <span class="summary-label" id="summaryLabel3">TOTAL WAKTU</span>
               <span class="summary-num" id="summaryTotalTime">10:00</span>
             </div>
           </div>
@@ -333,7 +494,7 @@
     <!-- Footer -->
     <footer class="app-footer">
       <div class="footer-left">
-        <span>KRAEPELIN SIMULATOR</span> &bull; <span>DESAIN HITAM PUTIH</span>
+        <span id="footerBrandText">KRAEPELIN &amp; PAULI SIMULATOR</span> &bull; <span>DESAIN HITAM PUTIH</span>
       </div>
       <div class="footer-right">
         <span id="wakeLockStatus" class="wake-lock-tag" title="Mencegah layar HP/Laptop mati otomatis">
